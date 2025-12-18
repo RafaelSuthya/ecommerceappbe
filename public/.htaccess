@@ -1,0 +1,40 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Scoped Content Security Policy for React app under /app/
+# Allows Midtrans Snap which uses dynamic evaluation in its popup script.
+# This policy is only applied to requests whose path starts with /app/.
+<IfModule mod_headers.c>
+    # Flag requests to /app/ so we can scope the CSP
+    SetEnvIf Request_URI "^/app/" CSP_FOR_REACT
+
+    # Minimal CSP to allow Midtrans Snap while keeping sources tight.
+    # Notes:
+    # - 'unsafe-eval' is required because Snap's popup uses dynamic evaluation.
+    # - Include Midtrans sandbox/app domains in script-src and frame-src.
+    # - Adjust to production domains when switching environments.
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://app.sandbox.midtrans.com https://*.midtrans.com https://snap-redirection-app.sandbox.midtrans.com; frame-src 'self' https://app.sandbox.midtrans.com https://*.midtrans.com https://snap-redirection-app.sandbox.midtrans.com; connect-src 'self' https://api.sandbox.midtrans.com https://*.midtrans.com https://deploy-ecommerceapp-be.rfqm.xyz; img-src 'self' data: https://*.midtrans.com; style-src 'self' 'unsafe-inline'"
+</IfModule>
